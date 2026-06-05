@@ -1,0 +1,186 @@
+
+<style>
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .pb{font-size:12px;padding:3px 9px}
+  #inp{width:130px;font-size:17px;font-weight:500}
+</style>
+
+<h2 class="sr-only">Wealth inequality visualizer — 1 pixel equals $75,000, the US median household annual income. Enter billions to see how many pixels represent a billionaire's wealth compared to yours.</h2>
+
+<div style="padding:1.5rem 0">
+
+  <div style="margin-bottom:1.25rem">
+    <h1 style="font-size:22px;font-weight:500;margin:0 0 5px;color:var(--color-text-primary)">Wealth inequality visualizer</h1>
+    <p style="font-size:14px;color:var(--color-text-secondary);margin:0"><span style="color:#f59e0b;font-weight:500">1 pixel = $75,000</span> — US median household annual income</p>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+    <label for="inp" style="font-size:14px;color:var(--color-text-secondary)">Net worth: $</label>
+    <input type="number" id="inp" value="100" min="0.001" max="100000" step="any">
+    <span style="font-size:14px;color:var(--color-text-secondary)">billion</span>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px">
+    <button class="pb" data-b="1">$1B</button>
+    <button class="pb" data-b="10">$10B</button>
+    <button class="pb" data-b="130">Gates ($130B)</button>
+    <button class="pb" data-b="135">Buffett ($135B)</button>
+    <button class="pb" data-b="200">Bezos ($200B)</button>
+    <button class="pb" data-b="202">Zuckerberg ($202B)</button>
+    <button class="pb" data-b="400">Musk ($400B)</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px">
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 13px">
+      <div style="font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">You (median income)</div>
+      <div style="font-size:15px;font-weight:500;color:#f59e0b">1 pixel</div>
+    </div>
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 13px">
+      <div id="slbl" style="font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">$100B net worth</div>
+      <div id="sval" style="font-size:15px;font-weight:500;color:#818cf8">—</div>
+    </div>
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 13px">
+      <div style="font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Ratio</div>
+      <div id="sratio" style="font-size:15px;font-weight:500;color:var(--color-text-primary)">—</div>
+    </div>
+  </div>
+
+  <div style="border-radius:var(--border-radius-lg);overflow:hidden;border:0.5px solid var(--color-border-tertiary)">
+    <div style="background:#0f172a;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#6b7280">
+      <div style="display:flex;gap:16px;align-items:center">
+        <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#f59e0b;margin-right:4px;vertical-align:middle"></span>You</span>
+        <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#6366f1;margin-right:4px;vertical-align:middle"></span><span id="blbl">$100B</span> wealth</span>
+        <span style="color:#374151">↕ scroll to explore</span>
+      </div>
+      <span id="pct">0% scrolled</span>
+    </div>
+
+    <div style="position:relative">
+      <div id="sbox" style="height:480px;overflow-y:scroll;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#374151 #0f172a">
+        <div id="spc" style="position:relative;width:100%">
+          <canvas id="cv" style="position:sticky;top:0;display:block"></canvas>
+        </div>
+      </div>
+      <div id="ypin" style="position:absolute;top:7px;left:7px;z-index:10;display:flex;align-items:center;gap:5px;pointer-events:none">
+        <span style="font-size:13px;color:#f59e0b;line-height:1">↖</span>
+        <span style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);color:#f59e0b;font-size:10px;font-weight:500;padding:2px 6px;border-radius:4px">You ($75K)</span>
+      </div>
+      <div id="yoff" style="position:absolute;top:7px;left:7px;z-index:10;pointer-events:none;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#f59e0b;font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px;display:none">↑ Your $75K income is now off-screen</div>
+    </div>
+
+    <div style="background:#0f172a;padding:6px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#6b7280">
+      <span id="rinfo">—</span>
+      <div style="display:flex;gap:14px">
+        <button id="jTop" style="background:none;border:none;color:#818cf8;cursor:pointer;font-size:12px;padding:0;font-family:inherit">↑ Top</button>
+        <button id="jBot" style="background:none;border:none;color:#818cf8;cursor:pointer;font-size:12px;padding:0;font-family:inherit">↓ End</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;padding:13px 15px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);font-size:13px;line-height:1.65;color:var(--color-text-secondary)">
+    <p id="i1"></p>
+    <p id="i2" style="margin-top:7px"></p>
+  </div>
+
+</div>
+
+<script>
+const M=75000,PS=4,PD=3,CH=480;
+const BG=[15,23,42],CY=[245,158,11],CR=[99,102,241];
+let B=100,raf=null;
+
+const inp=document.getElementById('inp'),
+      sbox=document.getElementById('sbox'),
+      spc=document.getElementById('spc'),
+      cv=document.getElementById('cv'),
+      ctx=cv.getContext('2d'),
+      pctEl=document.getElementById('pct'),
+      pinEl=document.getElementById('ypin'),
+      offEl=document.getElementById('yoff');
+
+const tp=()=>Math.floor(B*1e9/M);
+const cl=()=>Math.max(1,Math.floor(cv.width/PS));
+const tr=()=>Math.ceil(tp()/cl());
+const vh=()=>Math.max(CH+2,tr()*PS);
+
+function u32(r,g,b){return((255<<24)|(b<<16)|(g<<8)|r)>>>0;}
+const BG32=u32(...BG),CY32=u32(...CY),CR32=u32(...CR);
+
+function draw(st){
+  const W=cv.width,H=CH,C=cl(),T=tp();
+  const img=ctx.createImageData(W,H);
+  const u=new Uint32Array(img.data.buffer);
+  u.fill(BG32);
+  const sr=Math.floor(st/PS),er=sr+Math.ceil(H/PS)+1;
+  outer: for(let r=sr;r<er;r++){
+    for(let c=0;c<C;c++){
+      const p=r*C+c;
+      if(p>=T) break outer;
+      const col=(p===0)?CY32:CR32;
+      for(let dy=0;dy<PD;dy++){
+        const py=(r-sr)*PS+dy;
+        if(py>=H) continue;
+        const base=py*W+c*PS;
+        for(let dx=0;dx<PD;dx++) u[base+dx]=col;
+      }
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function upd(){
+  const T=tp(),V=vh();
+  const ws=B>=1?`$${B%1===0?Number(B).toLocaleString():Number(B).toFixed(1)}B`:`$${(B*1000).toFixed(0)}M`;
+  document.getElementById('slbl').textContent=ws+' net worth';
+  document.getElementById('sval').textContent=T.toLocaleString()+' pixels';
+  document.getElementById('sratio').textContent=T.toLocaleString()+'×';
+  document.getElementById('blbl').textContent=ws;
+  document.getElementById('rinfo').textContent=tr().toLocaleString()+' rows to explore';
+  spc.style.height=V+'px';
+  cv.width=sbox.clientWidth||760;
+  cv.height=CH;
+  sbox.scrollTop=0;
+  pctEl.textContent='0% scrolled';
+  pinEl.style.display='flex';
+  offEl.style.display='none';
+  draw(0);
+  const sec=Math.round(V/120),m=Math.floor(sec/60),s=sec%60;
+  const ts=m>0?`${m}m ${s<10?'0':''}${s}s`:`${s}s`;
+  document.getElementById('i1').innerHTML=
+    `The <strong style="color:#f59e0b;font-weight:500">amber pixel</strong> in the top-left corner is a median US household's entire annual income ($75,000). All ${T.toLocaleString()} indigo pixels represent ${ws} in net worth.`;
+  document.getElementById('i2').innerHTML=
+    `At median income, it would take <strong style="font-weight:500;color:var(--color-text-primary)">${T.toLocaleString()} years</strong> to earn that. Scrolling at a steady pace, seeing every pixel would take <strong style="font-weight:500;color:var(--color-text-primary)">${ts}</strong>.`;
+}
+
+sbox.addEventListener('scroll',()=>{
+  if(raf) cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(()=>{
+    const st=sbox.scrollTop,max=sbox.scrollHeight-sbox.clientHeight;
+    pctEl.textContent=max>0?Math.round(st/max*100)+'% scrolled':'100% scrolled';
+    if(st<PS*3){pinEl.style.display='flex';offEl.style.display='none';}
+    else{pinEl.style.display='none';offEl.style.display='block';}
+    draw(st);
+  });
+});
+
+inp.addEventListener('input',()=>{
+  const v=parseFloat(inp.value);
+  if(!isNaN(v)&&v>0){B=v;upd();}
+});
+
+document.querySelectorAll('.pb').forEach(btn=>
+  btn.addEventListener('click',()=>{B=parseFloat(btn.dataset.b);inp.value=B;upd();})
+);
+
+document.getElementById('jTop').addEventListener('click',()=>{sbox.scrollTop=0;});
+document.getElementById('jBot').addEventListener('click',()=>{sbox.scrollTop=vh();});
+
+new ResizeObserver(()=>{
+  const w=sbox.clientWidth;
+  if(w>0&&w!==cv.width){cv.width=w;draw(sbox.scrollTop);}
+}).observe(sbox);
+
+cv.width=sbox.clientWidth||760;
+cv.height=CH;
+upd();
+</script>
